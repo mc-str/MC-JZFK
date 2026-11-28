@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>MCBE T-Display Studio v1.2</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:MCBE-Preview;src:url(https://cdn.jsdelivr.net/gh/South-Pixel/typeface@latest/Minecraft.ttf) format(truetype);font-weight:400;font-style:normal;font-display:swap}
+*{-webkit-text-size-adjust:100%}
+body{background:#f8fafc;color:#1e293b;overflow-x:hidden;font-size:12px;font-family:Inter,sans-serif}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:0 0}
+::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:#94a3b8}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 1px 3px 0 rgb(0 0 0/0.02);transition:box-shadow .2s,transform .2s}
+.card:hover{box-shadow:0 4px 6px -1px rgb(0 0 0/0.03)}
+.input-clean{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:13px;transition:all .2s;color:#1f2937;width:100%;min-height:36px;font-family:JetBrains Mono,monospace}
+.input-clean:focus{outline:0;border-color:#6366f1;background:#fff;box-shadow:0 0 0 3px rgba(99,102,241,0.05)}
+@media(min-width:640px){.input-clean{font-size:12px;padding:6px 10px;min-height:auto}}
+.node{background:#fff;border:1px solid #e2e8f0;border-radius:8px;transition:box-shadow .2s,border-color .2s,background-color .2s;touch-action:manipulation;position:relative}
+.node:hover{border-color:#a5b4fc;box-shadow:0 4px 6px -1px rgb(0 0 0/0.02)}
+.node.selected{border-color:#3b82f6;background:#eff6ff}
+.node.error{border-color:#dc2626;background:#fef2f2}
+.node.warning{border-color:#f59e0b;background:#fffbeb}
+.insert-gap{height:16px;margin:2px 0;position:relative;opacity:0;transition:opacity .2s;cursor:pointer}
+@media(hover:hover){.insert-gap:hover{opacity:1}}
+.insert-line{position:absolute;top:50%;left:0;right:0;height:2px;background:#6366f1;border-radius:1px}
+.insert-plus{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:20px;height:20px;background:#6366f1;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 2px 4px rgba(99,102,241,.2)}
+.preview-dark{background:#0f172a;border-radius:8px;border:1px solid #1e293b;overflow-x:auto}
+#preview{font-family:MCBE-Preview,JetBrains Mono,monospace;font-size:13px;line-height:1.4}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:500;transition:all .15s;cursor:pointer;border:none;min-height:36px;white-space:nowrap}
+@media(min-width:640px){.btn{padding:6px 12px;font-size:12px;min-height:auto}}
+.btn-primary{background:#4f46e5;color:#fff}
+.btn-primary:hover{background:#4338ca}
+.btn-primary:active{transform:scale(.98)}
+.btn-secondary{background:#fff;color:#64748b;border:1px solid #e2e8f0}
+.btn-secondary:hover{border-color:#cbd5e1;color:#334155;background:#f8fafc}
+.btn-danger{color:#dc2626;background:#fff;border:1px solid #e2e8f0}
+.btn-danger:hover{background:#fef2f2;border-color:#fecaca}
+.btn-success{background:#10b981;color:#fff}
+.btn-success:hover{background:#059669}
+.btn-blue{background:#3b82f6;color:#fff}
+.btn-blue:hover{background:#2563eb}
+.modal-backdrop{background:rgba(15,23,42,.5);backdrop-filter:blur(6px);padding:16px;opacity:0;transition:opacity .2s}
+.modal-backdrop.active{opacity:1}
+.modal-card{background:#fff;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 20px 25px -5px rgb(0 0 0/.1);width:100%;max-height:90vh;overflow:hidden;display:flex;flex-direction:column;transform:scale(.95);opacity:0;transition:transform .2s,opacity .2s}
+.modal-backdrop.active .modal-card{transform:scale(1);opacity:1}
+@media(min-width:640px){.modal-card{border-radius:12px;max-height:85vh}}
+.empty-state{border:2px dashed #e2e8f0;border-radius:8px;color:#94a3b8}
+.error-box{background:#fef2f2;border:1px solid #fecaca;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:12px;color:#dc2626}
+.warning-box{background:#fffbeb;border:1px solid #fcd34d;border-radius:6px;padding:8px 10px;margin-top:10px;font-size:12px;color:#b45309}
+.error-item,.warning-item{display:flex;align-items:center;gap:6px;margin:2px 0; position:relative;}
+.color-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:480px){.color-grid{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:640px){.color-grid{grid-template-columns:repeat(4,1fr)}}
+.color-item{display:flex;align-items:center;gap:8px;padding:6px;background:#f8fafc;border-radius:6px;border:1px solid #e2e8f0;cursor:pointer;transition:all .15s;min-height:36px}
+.color-item:active{transform:scale(.98)}
+.color-item:hover{border-color:#6366f1;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.05)}
+.color-box{width:24px;height:24px;border-radius:4px;border:1px solid rgba(0,0,0,.1);flex-shrink:0}
+.color-code{font-family:JetBrains Mono,monospace;font-size:12px;font-weight:600;color:#475569}
+.color-name{font-size:10px;color:#94a3b8}
+.mobile-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.touch-action-manipulation{touch-action:manipulation}
+@supports(-webkit-touch-callout:none){select,input,textarea{font-size:13px!important}}
+@media(min-width:640px){select,input,textarea{font-size:12px!important}}
+.btn-group{display:flex;flex-wrap:wrap;gap:8px}
+.btn-group .btn{flex:1;min-width:calc(50% - 4px)}
+@media(min-width:640px){.btn-group .btn{flex:none;min-width:auto}}
+.mono{font-family:JetBrains Mono,monospace}
+.text-10px{font-size:10px}
+.text-11px{font-size:11px}
+.fade-in{animation:fadeIn .3s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.kbd{padding:1px 5px;font-size:10px;font-family:JetBrains Mono,monospace;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:4px;color:#64748b}
+.template-item{border:1px solid #e2e8f0;border-radius:8px;padding:10px;cursor:pointer;transition:all .15s;background:#fff}
+.template-item:hover{border-color:#6366f1;background:#f8fafc;transform:translateY(-1px)}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:200;background:#1e293b;color:#fff;padding:8px 16px;border-radius:8px;box-shadow:0 4px 6px -1px rgb(0 0 0/0.1);font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+@media(max-width:639px){.node .node-actions{gap:1px}.node .node-actions button{padding:6px 4px;min-width:28px}.node .node-label{font-size:9px;padding:1px 5px}.node .node-text{font-size:11px}.modal-card{border-radius:0;max-height:100vh}.modal-backdrop{padding:0}.preview-dark{min-height:50px}#preview{font-size:11px}.color-grid{grid-template-columns:repeat(3,1fr);gap:6px}.color-item{padding:4px 6px;min-height:32px}.color-box{width:20px;height:20px}.color-code{font-size:10px}.insert-gap{height:12px}.insert-plus{width:16px;height:16px;font-size:10px}}
+.copy-flash{animation:copyFlash .3s ease}
+@keyframes copyFlash{0%{background:#dbeafe}100%{background:0 0}}
+.compress-success{background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:11px;color:#92400e;display:flex;align-items:center;gap:6px}
+#templateModal { z-index: 200; }
+.node-checkbox {
+    width: 16px; height: 16px; border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s;
+    background-color: #fff; flex-shrink: 0;
+}
+.node-checkbox:hover { border-color: #94a3b8; }
+.node-checkbox.checked { background-color: #3b82f6; border-color: #3b82f6; }
+.node-checkbox svg { width: 10px; height: 10px; opacity: 0; transition: opacity 0.15s; }
+.node-checkbox.checked svg { opacity: 1; }
+.close-warning-btn {
+    position: absolute; right: 8px; top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer; font-size: 16px;
+    color: #b45309; opacity: 0.6;
+    transition: opacity 0.2s;
+}
+.close-warning-btn:hover { opacity: 1; }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+<header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+<div class="max-w-5xl mx-auto px-3 sm:px-4 h-12 sm:h-14 flex items-center justify-between">
+<div class="flex items-center gap-2 sm:gap-3">
+<div>
+<h1 class="font-semibold text-slate-900 text-xs sm:text-sm tracking-tight">T显编译器 <span class="text-indigo-500">v1.2</span></h1>
+<p class="text-10px sm:text-11px text-slate-500">矩阵方块</p>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<button onclick="app.undo()" id="undoBtn" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed touch-action-manipulation" title="撤销 (Ctrl+Z)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+</button>
+<button onclick="app.redo()" id="redoBtn" class="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed touch-action-manipulation" title="重做 (Ctrl+Y)">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+</button>
+<div class="w-px h-5 bg-slate-200 mx-1"></div>
+<button onclick="app.reset()" class="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors touch-action-manipulation" title="重置全部">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+</button>
+</div>
+</div>
+</header>
+
+<main class="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4 pb-20 lg:pb-4">
+
+<div class="space-y-3 sm:space-y-4">
+<div class="card p-3 sm:p-4">
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+<div>
+<label class="text-10px font-medium text-slate-500 uppercase tracking-wider mb-1 block">指令类型</label>
+<div class="relative">
+<select id="cmdType" onchange="app.handleCmdTypeChange()" class="input-clean w-full touch-action-manipulation appearance-none bg-transparent pr-8">
+<option value="tellraw">/tellraw</option>
+<option value="titleraw">/titleraw</option>
+</select>
+<svg class="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+</div>
+</div>
+<div id="titleLoc" class="hidden">
+<label class="text-10px font-medium text-slate-500 uppercase tracking-wider mb-1 block">显示位置</label>
+<select id="titlePos" onchange="app.update()" class="input-clean w-full touch-action-manipulation">
+<option value="actionbar">actionbar</option>
+<option value="title">title</option>
+<option value="subtitle">subtitle</option>
+</select>
+</div>
+<div class="col-span-1 sm:col-span-2">
+<label class="text-10px font-medium text-slate-500 uppercase tracking-wider mb-1 block">目标</label>
+<div class="flex gap-2">
+<select id="targetSel" onchange="app.handleTarget()" class="input-clean w-auto sm:w-28 touch-action-manipulation">
+<option value="@s">@s (执行命令者)</option>
+<option value="@a" selected>@a (所有玩家)</option>
+<option value="@r">@r (随机玩家)</option>
+<option value="@p">@p (最近玩家)</option>
+<option value="@e">@e (所有实体)</option>
+<option value="custom">自定义</option>
+</select>
+<input type="text" id="targetInput" value="@a" oninput="app.update()" class="input-clean flex-1 mono hidden" placeholder="@atag=vip">
+<div id="targetShow" class="flex-1 input-clean mono text-slate-600 bg-slate-50 flex items-center">@a</div>
+</div>
+</div>
+</div>
+</div>
+
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-1">
+<div class="btn-group w-full sm:w-auto">
+<button onclick="app.showImport()" class="btn btn-secondary text-xs">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+<span>导入</span>
+</button>
+<button onclick="app.showTemplateModal()" class="btn btn-secondary text-xs text-purple-600 border-purple-200 hover:border-purple-300 hover:bg-purple-50">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+模板库
+</button>
+<button onclick="app.showColorTable()" class="btn btn-secondary text-xs text-amber-600 border-amber-200 hover:border-amber-300 hover:bg-amber-50">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2z"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+颜色表
+</button>
+</div>
+<span class="text-10px font-semibold text-slate-900 uppercase tracking-wider w-full sm:w-auto text-right">元素列表 <span id="count" class="ml-1 text-slate-400 font-normal">0</span></span>
+</div>
+
+<div class="card p-3 sm:p-4">
+<div id="batchToolbar" class="hidden flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3 pb-3 border-b border-slate-100">
+<div class="flex items-center gap-2 text-xs text-blue-600 font-medium">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+已选 <span id="selectedCount">0</span> 项
+</div>
+<div class="flex flex-wrap gap-1">
+<button onclick="app.batchDelete()" class="btn btn-danger text-xs py-1 px-2 min-h-0">删除</button>
+<button onclick="app.batchMove('up')" class="btn btn-secondary text-xs py-1 px-2 min-h-0">上移</button>
+<button onclick="app.batchMove('down')" class="btn btn-secondary text-xs py-1 px-2 min-h-0">下移</button>
+<button onclick="app.clearSelection()" class="btn btn-secondary text-xs py-1 px-2 min-h-0">取消</button>
+</div>
+</div>
+
+<div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3">
+<div class="flex items-center gap-2 w-full sm:w-auto">
+<button onclick="app.add()" class="flex-1 sm:flex-none text-xs bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-3 py-1.5 rounded-md font-medium transition-colors flex items-center justify-center sm:justify-start gap-1 touch-action-manipulation">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+添加元素
+</button>
+<button onclick="app.clearAll()" class="btn-danger text-xs px-3 py-1.5 rounded-md touch-action-manipulation">清空</button>
+</div>
+</div>
+<div id="list" class="space-y-0">
+<div class="empty-state py-10 text-center text-xs">
+<div class="text-slate-300 mb-2">
+<svg width="28" height="28" class="mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4v16m8-8H4"/></svg>
+</div>
+点击"添加元素"开始构建
+</div>
+</div>
+<div id="errorContainer"></div>
+</div>
+</div>
+
+<div class="space-y-3 sm:space-y-4">
+<div class="card p-3 sm:p-4">
+<div class="flex justify-between items-center mb-2">
+<span class="text-10px font-semibold text-slate-900 uppercase tracking-wider">预览</span>
+<span id="mode" class="text-10px text-slate-400 mono bg-slate-100 px-2 py-0.5 rounded">tellraw</span>
+</div>
+<div class="preview-dark p-3 sm:p-4 min-h-60px sm:min-h-80px flex items-center justify-center">
+<div id="preview" class="text-xs text-center break-all whitespace-pre-line max-w-full overflow-x-auto">预览</div>
+</div>
+<div class="mt-2 flex flex-col sm:flex-row justify-between gap-1 text-10px text-slate-400 mono">
+<span>支持 § 颜色代码 + \n 换行</span>
+<span id="len">0 字符</span>
+</div>
+</div>
+<div class="card p-3 sm:p-4">
+<div class="flex justify-between items-center mb-2">
+<span class="text-10px font-semibold text-slate-900 uppercase tracking-wider">JSON 预览</span>
+<div class="flex gap-1">
+<button onclick="app.format()" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded touch-action-manipulation" title="格式化">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10H3M21 6H3M21 14H3M21 18H3"/></svg>
+</button>
+<button onclick="app.minify()" class="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded touch-action-manipulation" title="压缩">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16M4 18h16M4 6h16"/></svg>
+</button>
+</div>
+</div>
+<textarea id="json" readonly class="w-full h-20 sm:h-28 bg-slate-50 border border-slate-200 rounded-lg p-2.5 mono text-xs resize-none focus:outline-none text-slate-700" spellcheck="false"></textarea>
+</div>
+<div class="card p-3 sm:p-4">
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-2">
+<span class="text-10px font-semibold text-slate-900 uppercase tracking-wider">命令</span>
+<button id="copyBtn" onclick="app.copyCommand()" class="btn btn-primary text-xs w-full sm:w-auto touch-action-manipulation">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+<span>复制命令</span>
+</button>
+</div>
+<div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg overflow-x-auto">
+<input type="text" id="cmd" readonly class="w-full bg-transparent mono text-xs text-slate-700 focus:outline-none break-all min-w-full">
+</div>
+</div>
+<div class="card p-3 sm:p-4">
+<div class="flex justify-between items-center mb-3">
+<span class="text-10px font-semibold text-slate-900 uppercase tracking-wider">T显压缩工具</span>
+<button onclick="app.addCompressItem()" class="text-xs bg-emerald-50 text-emerald-600 hover:bg-emerald-100 px-2.5 py-1 rounded-md font-medium transition-colors flex items-center gap-1 touch-action-manipulation">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+添加T显
+</button>
+</div>
+<div id="compressList" class="space-y-2">
+<div class="empty-state py-6 text-center text-xs text-slate-400">
+点击"添加T显"输入多条指令进行合并
+</div>
+</div>
+<div class="mt-2 flex flex-wrap items-center gap-2">
+<label class="text-10px font-medium text-slate-500 uppercase tracking-wider whitespace-nowrap">记分板</label>
+<input type="text" id="scoreboardName" value="null" class="input-clean w-24 sm:w-32 text-xs mono" placeholder="名称">
+<button onclick="app.compressCommands()" id="compressBtn" class="btn btn-success text-xs flex-1 sm:flex-none touch-action-manipulation hidden">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 14h10v10M4 10h16M4 6h16"/></svg>
+智能压缩
+</button>
+</div>
+<div id="compressResult" class="mt-3 hidden">
+<div id="compressStatus" class="compress-success hidden closable-warning">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#92400e" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+<span id="compressStatusText">技术受限仅简压缩</span>
+<span class="close-btn" onclick="this.parentElement.style.display='none';">×</span>
+</div>
+<div class="text-10px font-semibold text-slate-500 uppercase tracking-wider mb-1">压缩结果</div>
+<div class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg overflow-x-auto mb-2">
+<input type="text" id="compressOutput" readonly class="w-full bg-transparent mono text-xs text-emerald-700 focus:outline-none break-all min-w-full">
+</div>
+<div class="flex flex-wrap gap-2">
+<button onclick="app.copyCompressed()" class="btn btn-primary text-xs flex-1 touch-action-manipulation">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+复制结果
+</button>
+<button onclick="app.useCompressed()" class="btn btn-secondary text-xs flex-1 touch-action-manipulation">应用到主面板</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+
+<div id="templateModal" class="fixed inset-0 z-100 hidden modal-backdrop flex items-center justify-center p-0 sm:p-4">
+<div class="modal-card w-full h-full sm:h-auto sm:max-w-2xl rounded-none sm:rounded-xl">
+<div class="p-4 border-b border-slate-100 flex justify-between items-center">
+<div>
+<h3 class="font-semibold text-slate-900 text-sm">模板库</h3>
+<p class="text-10px text-slate-500 mt-0.5">单文件 JSON 存储结构，点击应用模板</p>
+</div>
+<div class="flex gap-2">
+<button onclick="app.exportTemplates()" class="btn btn-secondary text-xs py-1 px-2 min-h-0">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+导出
+</button>
+<label class="btn btn-secondary text-xs py-1 px-2 min-h-0 cursor-pointer">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+导入
+<input type="file" id="templateFileInput" accept=".json" class="hidden" onchange="app.importTemplates(event)">
+</label>
+<button onclick="app.closeTemplateModal()" class="text-slate-400 hover:text-slate-600 p-1.5 -mr-1.5 touch-action-manipulation ml-1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+</div>
+</div>
+<div class="p-4 mobile-scroll flex-1">
+<div class="mb-3 flex gap-2">
+<input type="text" id="templateNameInput" placeholder="新模板名称 (如: 公会公告)" class="input-clean flex-1 text-xs">
+<button onclick="app.saveCurrentAsTemplate()" class="btn btn-primary text-xs py-1 px-3 min-h-0">存为模板</button>
+</div>
+<div id="templateList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+</div>
+</div>
+</div>
+
+<div id="importModal" class="fixed inset-0 z-100 hidden modal-backdrop flex items-center justify-center p-0 sm:p-4">
+<div class="modal-card w-full h-full sm:h-auto sm:max-w-lg rounded-none sm:rounded-xl">
+<div class="p-4 border-b border-slate-100 flex justify-between items-center">
+<h3 class="font-semibold text-slate-900 text-sm">导入指令</h3>
+<button onclick="app.closeImport()" class="text-slate-400 hover:text-slate-600 p-1.5 -mr-1.5 touch-action-manipulation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+</div>
+<div class="p-4 space-y-3 mobile-scroll flex-1">
+<p class="text-xs text-slate-500">粘贴 tellraw 或 titleraw 指令，自动解析 JSON</p>
+<textarea id="importText" rows="8" class="w-full input-clean mono text-xs" placeholder="tellraw @a {&quot;rawtext&quot;:...}"></textarea>
+<div id="importError" class="hidden text-xs text-red-600 bg-red-50 p-2.5 rounded"></div>
+</div>
+<div class="p-4 border-t border-slate-100 flex justify-end gap-2 bg-slate-50">
+<button onclick="app.closeImport()" class="btn btn-secondary text-xs flex-1 sm:flex-none touch-action-manipulation">取消</button>
+<button onclick="app.parseImport()" class="btn btn-primary text-xs flex-1 sm:flex-none touch-action-manipulation">解析</button>
+</div>
+</div>
+</div>
+
+<div id="colorModal" class="fixed inset-0 z-100 hidden modal-backdrop flex items-center justify-center p-0 sm:p-4">
+<div class="modal-card w-full h-full sm:h-auto sm:max-w-2xl rounded-none sm:rounded-xl">
+<div class="p-4 border-b border-slate-100 flex justify-between items-center">
+<h3 class="font-semibold text-slate-900 text-sm">颜色代码参考表</h3>
+<button onclick="app.closeColorTable()" class="text-slate-400 hover:text-slate-600 p-1.5 -mr-1.5 touch-action-manipulation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+</div>
+<div class="p-4 mobile-scroll flex-1">
+<div class="mb-2 flex items-center justify-between">
+<span class="text-10px font-semibold text-slate-500 uppercase tracking-wider">标准颜色</span>
+<span class="text-10px text-slate-400">点击复制</span>
+</div>
+<div class="color-grid mb-4" id="colorGridStandard"></div>
+<div class="mb-2 mt-3 flex items-center justify-between">
+<span class="text-10px font-semibold text-slate-500 uppercase tracking-wider">材料颜色 (1.16.0+)</span>
+</div>
+<div class="color-grid" id="colorGridMaterial"></div>
+<div class="mb-2 mt-3 flex items-center justify-between">
+<span class="text-10px font-semibold text-slate-500 uppercase tracking-wider">格式化代码</span>
+</div>
+<div class="color-grid" id="colorGridFormatting"></div>
+</div>
+<div class="p-4 border-t border-slate-100 flex justify-between items-center bg-slate-50">
+<span class="text-10px text-slate-400 hidden sm:inline">点击颜色项可复制 § 代码</span>
+<button onclick="app.closeColorTable()" class="btn btn-primary text-xs w-full sm:w-auto touch-action-manipulation">关闭</button>
+</div>
+</div>
+</div>
+
+<div id="editModal" class="fixed inset-0 z-100 hidden modal-backdrop flex items-center justify-center p-0 sm:p-4">
+<div class="modal-card w-full h-full sm:h-auto sm:max-w-md rounded-none sm:rounded-xl">
+<div class="p-4 border-b border-slate-100 flex justify-between items-center">
+<h3 class="font-semibold text-slate-900 text-sm" id="editTitle">编辑</h3>
+<button onclick="app.closeEdit()" class="text-slate-400 hover:text-slate-600 p-1.5 -mr-1.5 touch-action-manipulation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+</div>
+<div class="p-4 space-y-3 mobile-scroll flex-1" id="editContent"></div>
+<div class="p-4 border-t border-slate-100 flex justify-end gap-2 bg-slate-50">
+<button onclick="app.closeEdit()" class="btn btn-secondary text-xs flex-1 sm:flex-none touch-action-manipulation">取消</button>
+<button onclick="app.save()" class="btn btn-primary text-xs flex-1 sm:flex-none touch-action-manipulation">保存</button>
+</div>
+</div>
+</div>
+
+<div id="confirmModal" class="fixed inset-0 z-100 hidden modal-backdrop flex items-center justify-center p-4">
+<div class="modal-card w-full max-w-sm rounded-xl">
+<div class="p-6 text-center">
+<div class="w-10 h-10 mx-auto bg-red-100 rounded-full flex items-center justify-center mb-3">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.732-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+</div>
+<h3 class="text-base font-semibold text-slate-900 mb-1.5" id="confirmTitle">确认操作</h3>
+<p class="text-xs text-slate-500 mb-4" id="confirmMessage">您确定要执行此操作吗？</p>
+<div class="flex gap-3">
+<button onclick="app.closeConfirm()" class="btn btn-secondary text-xs flex-1 touch-action-manipulation">取消</button>
+<button id="confirmOkBtn" class="btn text-xs flex-1 touch-action-manipulation" style="background:#dc2626;color:#fff;">确定</button>
+</div>
+</div>
+</div>
+</div>
+
+<div id="toast" class="toast">提示信息</div>
+
+<script>
+const app = {
+    data: [], history: [], historyIndex: -1, editIdx: null, insertIdx: null, tempWith: [],
+    compressItems: [], selectedIndices: new Set(), templates: [], isModifyingSelection: false,
+    colorsStandard: [{code:'0',color:'#000000',name:'黑色'},{code:'1',color:'#0000AA',name:'深蓝色'},{code:'2',color:'#00AA00',name:'深绿色'},{code:'3',color:'#00AAAA',name:'青色'},{code:'4',color:'#AA0000',name:'深红色'},{code:'5',color:'#AA00AA',name:'紫色'},{code:'6',color:'#FFAA00',name:'金色'},{code:'7',color:'#AAAAAA',name:'灰色'},{code:'8',color:'#555555',name:'深灰色'},{code:'9',color:'#5555FF',name:'蓝色'},{code:'a',color:'#55FF55',name:'绿色'},{code:'b',color:'#55FFFF',name:'浅青色'},{code:'c',color:'#FF5555',name:'红色'},{code:'d',color:'#FF55FF',name:'粉色'},{code:'e',color:'#FFFF55',name:'黄色'},{code:'f',color:'#FFFFFF',name:'白色'}],
+    colorsMaterial: [{code:'g',color:'#DDD605',name:'Minecoin金'},{code:'h',color:'#E3D4D1',name:'材料石英'},{code:'i',color:'#CECACA',name:'材料铁'},{code:'j',color:'#443A3B',name:'材料下界合金'},{code:'m',color:'#971607',name:'材料红石'},{code:'n',color:'#B4684D',name:'材料铜'},{code:'p',color:'#DEB12D',name:'材料金'},{code:'q',color:'#47A036',name:'材料绿宝石'},{code:'s',color:'#2CBAA8',name:'材料钻石'},{code:'t',color:'#21497B',name:'材料青金石'},{code:'u',color:'#9A5CC6',name:'材料紫水晶'}],
+    colorsFormatting: [{code:'l',color:'#FFFFFF',name:'粗体'},{code:'o',color:'#FFFFFF',name:'斜体'},{code:'k',color:'#FFFFFF',name:'随机混淆'},{code:'r',color:'#FFFFFF',name:'重置'}],
+
+    init() {
+        this.loadTemplates();
+        this.saveHistory(1);
+        this.render();
+        this.update();
+        this.initKeyboardShortcuts();
+    },
+    saveHistory() {
+        if (this.historyIndex < this.history.length - 1) this.history = this.history.slice(0, this.historyIndex + 1);
+        this.history.push(JSON.stringify(this.data));
+        if (this.history.length > 50) this.history.shift();
+        else this.historyIndex++;
+        this.updateUndoRedoBtns();
+    },
+    updateUndoRedoBtns() {
+        document.getElementById('undoBtn').disabled = this.historyIndex <= 0;
+        document.getElementById('redoBtn').disabled = this.historyIndex >= this.history.length - 1;
+    },
+    undo() {
+        if (this.historyIndex > 0) {
+            this.historyIndex--; this.data = JSON.parse(this.history[this.historyIndex]);
+            this.clearSelection(); this.render(); this.update(); this.updateUndoRedoBtns(); this.showToast('已撤销');
+        }
+    },
+    redo() {
+        if (this.historyIndex < this.history.length - 1) {
+            this.historyIndex++; this.data = JSON.parse(this.history[this.historyIndex]);
+            this.clearSelection(); this.render(); this.update(); this.updateUndoRedoBtns(); this.showToast('已重做');
+        }
+    },
+    reset() {
+        this.showConfirm('重置工作区', '确定要清空所有元素并重置设置吗？', () => {
+            this.data = []; document.getElementById('cmdType').value = 'tellraw'; document.getElementById('targetSel').value = '@a'; document.getElementById('titlePos').value = 'actionbar';
+            this.handleTarget(); this.toggleTitle(); this.saveHistory(); this.render(); this.update(); this.showToast('已重置');
+        });
+    },
+    openModal(e) { const t = document.getElementById(e); t.classList.remove('hidden'); setTimeout(() => t.classList.add('active'), 10); document.body.style.overflow = 'hidden'; },
+    closeModal(e) { const t = document.getElementById(e); t.classList.remove('active'); setTimeout(() => { t.classList.add('hidden'); document.body.style.overflow = ''; }, 200); },
+    showConfirm(e, t, n) { document.getElementById('confirmTitle').textContent = e; document.getElementById('confirmMessage').textContent = t; this.openModal('confirmModal'); document.getElementById('confirmOkBtn').onclick = () => { n(); this.closeConfirm(); }; },
+    closeConfirm() { this.closeModal('confirmModal'); },
+    showColorTable() { this.openModal('colorModal'); const e = document.getElementById('colorGridStandard'), t = document.getElementById('colorGridMaterial'), f = document.getElementById('colorGridFormatting'); e.innerHTML = this.colorsStandard.map(e => this.renderColorItem(e)).join(''); t.innerHTML = this.colorsMaterial.map(e => this.renderColorItem(e)).join(''); f.innerHTML = this.colorsFormatting.map(e => this.renderColorItem(e)).join(''); },
+    closeColorTable() { this.closeModal('colorModal'); },
+    renderColorItem(e) { return `<div class="color-item touch-action-manipulation" onclick="app.copyColor('${e.code}')" title="点击复制 §${e.code}"><div class="color-box" style="background-color:${e.color}"></div><div class="flex-1 min-w-0"><div class="color-code">§${e.code}</div><div class="color-name truncate">${e.name}</div></div></div>`; },
+    copyColor(e) { const t = '§' + e; navigator.clipboard.writeText(t).then(() => this.showToast('已复制 ' + t)).catch(() => { const inp = document.createElement('input'); inp.value = t; document.body.appendChild(inp); inp.select(); document.execCommand('copy'); document.body.removeChild(inp); this.showToast('已复制 ' + t); }); },
+    loadTemplates() {
+        const stored = localStorage.getItem('mcbe_t_templates');
+        if (stored) { try { this.templates = JSON.parse(stored); } catch (e) { this.templates = []; } }
+        if (this.templates.length === 0) {
+            this.templates = [
+                { name: "系统公告", cmd: "tellraw @a {\"rawtext\":[{\"text\":\"§e[系统] §f欢迎来到服务器!\"}]}" },
+                { name: "玩家加入", cmd: "tellraw @a {\"rawtext\":[{\"selector\":\"@p\"},{\"text\":\" §a加入了游戏\"}]}" },
+                { name: "金币显示", cmd: "titleraw @a actionbar {\"rawtext\":[{\"text\":\"§6金币: \"},{\"score\":{\"name\":\"*\",\"objective\":\"money\"}}]}" }
+            ]; this.saveTemplatesToLocal();
+        }
+    },
+    saveTemplatesToLocal() { localStorage.setItem('mcbe_t_templates', JSON.stringify(this.templates)); },
+    showTemplateModal() { this.openModal('templateModal'); this.renderTemplateList(); },
+    closeTemplateModal() { this.closeModal('templateModal'); },
+    renderTemplateList() {
+        const list = document.getElementById('templateList');
+        if (this.templates.length === 0) { list.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-8">暂无模板，可在上方输入名称保存当前配置</div>'; return; }
+        list.innerHTML = this.templates.map((t, i) => `
+            <div class="template-item fade-in" onclick="app.applyTemplate(${i})">
+                <div class="flex justify-between items-start mb-1">
+                    <span class="font-medium text-xs text-slate-800">${this.esc(t.name)}</span>
+                    <button onclick="event.stopPropagation(); app.deleteTemplate(${i})" class="text-slate-300 hover:text-red-500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
+                </div>
+                <div class="mono text-10px text-slate-500 break-all line-clamp-2">${this.esc(t.cmd.substring(0, 80))}...</div>
+            </div>
+        `).join('');
+    },
+    saveCurrentAsTemplate() {
+        const nameInp = document.getElementById('templateNameInput'), name = nameInp.value.trim(); if (!name) { this.showToast('请输入模板名称'); return; }
+        const cmd = document.getElementById('cmd').value; this.templates.push({ name, cmd }); this.saveTemplatesToLocal(); nameInp.value = ''; this.renderTemplateList(); this.showToast('模板已保存');
+    },
+    applyTemplate(i) { const cmd = this.templates[i].cmd; document.getElementById('importText').value = cmd; this.closeTemplateModal(); this.openModal('importModal'); setTimeout(() => this.parseImport(), 100); },
+    deleteTemplate(i) { this.showConfirm('删除模板', `确定要删除模板 "${this.templates[i].name}" 吗？`, () => { this.templates.splice(i, 1); this.saveTemplatesToLocal(); this.renderTemplateList(); this.showToast('已删除'); }); },
+    exportTemplates() { const dataStr = JSON.stringify(this.templates, null, 2); const blob = new Blob([dataStr], { type: "application/json" }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = "mcbe_templates.json"; a.click(); URL.revokeObjectURL(url); },
+    importTemplates(event) { const file = event.target.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = (e) => { try { const imported = JSON.parse(e.target.result); if (Array.isArray(imported)) { this.templates = [...this.templates, ...imported]; this.saveTemplatesToLocal(); this.renderTemplateList(); this.showToast('导入成功'); } else { this.showToast('格式错误：需要JSON数组'); } } catch (err) { this.showToast('解析JSON失败'); } }; reader.readAsText(file); event.target.value = ''; },
+    handleTarget() { const e = document.getElementById('targetSel').value, t = document.getElementById('targetInput'), n = document.getElementById('targetShow'); if ('custom' === e) { t.classList.remove('hidden'); n.classList.add('hidden'); } else { t.classList.add('hidden'); n.classList.remove('hidden'); t.value = e; n.textContent = e; } this.update(); },
+    toggleTitle() { const e = 'titleraw' === document.getElementById('cmdType').value; document.getElementById('titleLoc').classList.toggle('hidden', !e); this.update(); },
+    handleCmdTypeChange() { this.toggleTitle(); this.update(); },
+    showImport() { this.openModal('importModal'); document.getElementById('importText').focus(); },
+    closeImport() { this.closeModal('importModal'); },
+    parseImport() {
+        const e = document.getElementById('importText').value.trim(), t = document.getElementById('importError');
+        try {
+            if (!e) throw Error('请输入指令'); let n = '', r = 'tellraw', o = '@a', i = 'actionbar';
+            const a = e.match(/\/?tellraw\s+(\S+)\s+(.+)/s);
+            if (a) { o = a[1]; n = a[2]; r = 'tellraw'; }
+            else { const s = e.match(/\/?titleraw\s+(\S+)\s+(\S+)\s+(.+)/s); if (s) { o = s[1]; i = s[2]; n = s[3]; r = 'titleraw'; } else { if (!e.startsWith('{')) throw Error('格式错误：需要 tellraw 或 titleraw 开头'); n = e; } }
+            const l = JSON.parse(n); if (!l.rawtext || !Array.isArray(l.rawtext)) throw Error('缺少 rawtext 数组');
+            const c = l.rawtext.filter(e => void 0 !== e.text || void 0 !== e.selector || void 0 !== e.score || void 0 !== e.translate);
+            if (0 === c.length) throw Error('未找到有效元素');
+            this.data.length > 0 ? this.showConfirm('覆盖确认', `覆盖现有 ${this.data.length} 个元素？`, () => this.applyImport(c, r, i, o)) : this.applyImport(c, r, i, o);
+        } catch (e) { t.textContent = e.message; t.classList.remove('hidden'); }
+    },
+    applyImport(e, t, n, r) {
+        this.data = e; document.getElementById('cmdType').value = t;
+        if ('titleraw' === t) document.getElementById('titlePos').value = ['actionbar', 'title', 'subtitle'].includes(n) ? n : 'actionbar';
+        if (['@s', '@a', '@r', '@p', '@e'].includes(r)) { document.getElementById('targetSel').value = r; }
+        else { document.getElementById('targetSel').value = 'custom'; document.getElementById('targetInput').value = r; }
+        this.handleTarget(); this.toggleTitle(); this.closeImport(); this.saveHistory(); this.render(); this.update();
+    },
+    add(e = null) { this.insertIdx = e; this.editIdx = null; this.tempWith = []; this.openEdit(); },
+    edit(e) { this.editIdx = e; this.insertIdx = null; const t = JSON.parse(JSON.stringify(this.data[e])); if (t.text) t.text = t.text.replace(/\n/g, '\\n'); this.tempWith = t.with?.rawtext?.map(e => e.text || '') || []; this.openEdit(t); },
+    del(e) { this.showConfirm('删除元素', '确定要删除此元素吗？', () => { this.data.splice(e, 1); this.saveHistory(); this.render(); this.update(); }); },
+    duplicate(e) { const t = JSON.parse(JSON.stringify(this.data[e])); this.data.splice(e + 1, 0, t); this.saveHistory(); this.render(); this.update(); this.showToast('已复制元素'); },
+    move(e, t) { if ('up' === t && e > 0) { [this.data[e], this.data[e - 1]] = [this.data[e - 1], this.data[e]]; this.saveHistory(); this.render(); this.update(); } else if ('down' === t && e < this.data.length - 1) { [this.data[e], this.data[e + 1]] = [this.data[e + 1], this.data[e]]; this.saveHistory(); this.render(); this.update(); } },
+    openEdit(e = null) { this.openModal('editModal'); document.getElementById('editTitle').textContent = e ? '编辑元素' : '添加元素'; const t = e ? (void 0 !== e.text ? 'text' : void 0 !== e.selector ? 'selector' : void 0 !== e.score ? 'score' : 'translate') : 'text'; let n = `<div><label class="text-10px font-medium text-slate-500 uppercase mb-1 block">类型</label><select id="edType" onchange="app.renderForm()" class="input-clean w-full touch-action-manipulation"><option value="text" ${t === 'text' ? 'selected' : ''}>文本</option><option value="selector" ${t === 'selector' ? 'selected' : ''}>选择器</option><option value="score" ${t === 'score' ? 'selected' : ''}>记分板</option><option value="translate" ${t === 'translate' ? 'selected' : ''}>翻译键</option></select></div><div id="edFields"></div>`; document.getElementById('editContent').innerHTML = n; this.renderForm(e); },
+    renderForm(e = null) {
+        const t = document.getElementById('edType').value, n = document.getElementById('edFields');
+        const r = {
+            text: () => `<div><label class="text-10px font-medium text-slate-500 uppercase mb-1 block">内容</label><textarea id="fText" rows="4" class="input-clean w-full mono text-xs" placeholder="支持 § 颜色代码，使用 \\n 换行">${e?.text || ''}</textarea></div>`,
+            selector: () => `<div><label class="text-10px font-medium text-slate-500 uppercase mb-1 block">选择器</label><input type="text" id="fSel" value="${e?.selector || '@p'}" class="input-clean w-full mono text-xs"></div>`,
+            score: () => { const t = e?.score || {}; return `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><div><label class="text-10px font-medium text-slate-500 uppercase mb-1 block">记分项</label><input type="text" id="fObj" value="${t.objective || ''}" class="input-clean w-full text-xs" placeholder="money"></div><div><label class="text-10px font-medium text-slate-500 uppercase mb-1 block">目标</label><input type="text" id="fName" value="${t.name || '@s'}" class="input-clean w-full mono text-xs"></div></div>`; },
+            translate: () => { const wHtml = this.tempWith.length ? this.tempWith.map((e, t) => `<div class="flex gap-2 items-center mb-1"><input type="text" class="with-inp flex-1 input-clean text-xs" value="${e}" placeholder="参数 ${t + 1}"><button onclick="app.rmw(${t})" class="text-slate-400 hover:text-red-500 px-2">&times;</button></div>`).join('') : '<div class="text-xs text-slate-400 italic mb-2">无参数</div>'; return `<div><label class="text-10px font-medium text-slate-500 uppercase mb-1 block">键名</label><input type="text" id="fKey" value="${e?.translate || ''}" class="input-clean w-full mono text-xs" placeholder="tile.stone.name"></div><div><label class="text-10px font-medium text-slate-500 uppercase mb-1 block">With 参数</label><div id="withBox" class="space-y-1">${wHtml}</div><button onclick="app.addw()" class="mt-2 text-11px text-indigo-600 hover:text-indigo-700 font-medium">+ 添加参数</button></div>`; }
+        };
+        n.innerHTML = r[t]();
+    },
+    addw() { this.tempWith.push(''); this.refreshWith(); },
+    rmw(e) { this.tempWith.splice(e, 1); this.refreshWith(); },
+    refreshWith() { const e = document.getElementById('withBox'); if (!e) return; if (0 === this.tempWith.length) { e.innerHTML = '<div class="text-xs text-slate-400 italic mb-2">无参数</div>'; return; } e.innerHTML = this.tempWith.map((e, t) => `<div class="flex gap-2 items-center mb-1"><input type="text" class="with-inp flex-1 input-clean text-xs" value="${e}" placeholder="参数 ${t + 1}"><button onclick="app.rmw(${t})" class="text-slate-400 hover:text-red-500 px-2">&times;</button></div>`).join(''); },
+    closeEdit() { this.closeModal('editModal'); this.editIdx = null; this.insertIdx = null; },
+    save() {
+        const e = document.getElementById('edType').value; let t = {};
+        try {
+            switch (e) {
+                case 'text': t = { text: document.getElementById('fText').value.replace(/\\n/g, '\n') }; break;
+                case 'selector': t = { selector: document.getElementById('fSel').value }; break;
+                case 'score': t = { score: { name: document.getElementById('fName').value || '@s', objective: document.getElementById('fObj').value } }; break;
+                case 'translate': t = { translate: document.getElementById('fKey').value }; const n = []; document.querySelectorAll('.with-inp').forEach(e => { if (e.value.trim()) n.push({ text: e.value.trim() }); }); if (n.length) t.with = { rawtext: n }; break;
+            }
+            if (null !== this.editIdx) this.data[this.editIdx] = t; else if (null !== this.insertIdx) this.data.splice(this.insertIdx, 0, t); else this.data.push(t);
+            this.closeEdit(); this.saveHistory(); this.render(); this.update();
+        } catch (e) { alert(e.message); }
+    },
+    toggleSelect(idx) {
+        if (this.isModifyingSelection) return; this.isModifyingSelection = true;
+        if (this.selectedIndices.has(idx)) this.selectedIndices.delete(idx); else this.selectedIndices.add(idx);
+        const node = document.querySelector(`.node[data-idx="${idx}"]`), checkbox = node.querySelector('.node-checkbox');
+        if (checkbox) checkbox.classList.toggle('checked', this.selectedIndices.has(idx)); if (node) node.classList.toggle('selected', this.selectedIndices.has(idx));
+        this.updateBatchToolbar(); this.isModifyingSelection = false;
+    },
+    clearSelection() { this.selectedIndices.clear(); document.querySelectorAll('.node.selected').forEach(n => n.classList.remove('selected')); document.querySelectorAll('.node-checkbox.checked').forEach(c => c.classList.remove('checked')); this.updateBatchToolbar(); },
+    updateBatchToolbar() { const tb = document.getElementById('batchToolbar'), cnt = document.getElementById('selectedCount'); if (this.selectedIndices.size > 0) { tb.classList.remove('hidden'); tb.classList.add('flex'); cnt.textContent = this.selectedIndices.size; } else { tb.classList.add('hidden'); tb.classList.remove('flex'); } },
+    batchDelete() { if (this.selectedIndices.size === 0) return; this.showConfirm('批量删除', `确定要删除选中的 ${this.selectedIndices.size} 个元素吗？`, () => { this.data = this.data.filter((_, i) => !this.selectedIndices.has(i)); this.clearSelection(); this.saveHistory(); this.render(); this.update(); }); },
+    batchMove(dir) {
+        if (this.selectedIndices.size === 0) return;
+        const indices = Array.from(this.selectedIndices).sort((a, b) => dir === 'up' ? a - b : b - a); let moved = false;
+        for (let i of indices) {
+            if (dir === 'up' && i > 0 && !this.selectedIndices.has(i - 1)) { [this.data[i], this.data[i - 1]] = [this.data[i - 1], this.data[i]]; this.selectedIndices.delete(i); this.selectedIndices.add(i - 1); moved = true; }
+            else if (dir === 'down' && i < this.data.length - 1 && !this.selectedIndices.has(i + 1)) { [this.data[i], this.data[i + 1]] = [this.data[i + 1], this.data[i]]; this.selectedIndices.delete(i); this.selectedIndices.add(i + 1); moved = true; }
+        }
+        if (moved) { this.saveHistory(); this.render(); this.update(); }
+    },
+    render() {
+        const e = document.getElementById('list'), { errors: t, warnings: n } = this.validate();
+        document.getElementById('count').textContent = this.data.length;
+        if (!this.data.length) { e.innerHTML = '<div class="empty-state py-10 text-center text-xs text-slate-400"><svg width="28" height="28" class="mx-auto mb-2 opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 4v16m8-8H4"/></svg>点击"添加元素"开始构建</div>'; this.renderErrors(t, n); this.updateBatchToolbar(); return; }
+        e.innerHTML = ''; e.appendChild(this.gap(0));
+        this.data.forEach((r, o) => {
+            let i, a, s;
+            if (void 0 !== r.text) { i = 'text'; a = '文本'; s = r.text.length > 30 ? r.text.slice(0, 30) + '...' : r.text; }
+            else if (void 0 !== r.selector) { i = 'sel'; a = '选择器'; s = r.selector; }
+            else if (void 0 !== r.score) { i = 'scr'; a = 'SCR'; s = `${r.score.objective} / ${r.score.name}`; }
+            else if (void 0 !== r.translate) { i = 'trn'; a = '翻译键'; s = r.translate + (r.with ? ` ${r.with.rawtext.length}` : ''); }
+            else { i = 'unk'; a = '未知'; s = '未知类型'; }
+            const l = { text: 'bg-indigo-50 text-indigo-600', sel: 'bg-emerald-50 text-emerald-600', scr: 'bg-amber-50 text-amber-600', trn: 'bg-rose-50 text-rose-600', unk: 'bg-red-50 text-red-600' };
+            const isSelected = this.selectedIndices.has(o), hasError = t.some(e => e.idx === o), hasWarning = n.some(e => e.idx === o);
+            const c = document.createElement('div');
+            c.className = `node p-2.5 mb-1 fade-in ${isSelected ? 'selected' : ''} ${hasError ? 'error' : ''} ${hasWarning ? 'warning' : ''}`;
+            c.setAttribute('data-idx', o);
+            c.innerHTML = `<div class="flex items-center justify-between gap-2 sm:gap-3"><div class="flex items-center gap-2 flex-1 min-w-0 overflow-hidden"><div class="node-checkbox touch-action-manipulation ${isSelected ? 'checked' : ''}" onclick="app.toggleSelect(${o})"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><span class="node-label text-10px font-bold px-1.5 py-0.5 rounded ${l[i]} flex-shrink-0">${a}</span><span class="node-text text-xs text-slate-700 mono truncate">${this.esc(s)}</span></div><div class="node-actions flex items-center gap-0.5 flex-shrink-0"><button onclick="app.duplicate(${o})" class="p-1.5 text-emerald-500 hover:text-emerald-700 hover:bg-emerald-50 rounded touch-action-manipulation" title="复制元素"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><button onclick="app.edit(${o})" class="p-1.5 text-indigo-500 hover:text-indigo-700 hover:bg-indigo-50 rounded touch-action-manipulation" title="编辑"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></button><button onclick="app.del(${o})" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded touch-action-manipulation" title="删除"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button><div class="w-px h-5 bg-slate-200 mx-0.5 hidden sm:block"></div><button onclick="app.move(${o}, 'up')" ${0 === o ? 'disabled' : ''} class="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30 touch-action-manipulation" title="上移"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 15l-6-6-6 6"/></svg></button><button onclick="app.move(${o}, 'down')" ${o === this.data.length - 1 ? 'disabled' : ''} class="p-1.5 text-slate-400 hover:text-slate-600 disabled:opacity-30 touch-action-manipulation" title="下移"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button></div></div>`;
+            e.appendChild(c); e.appendChild(this.gap(o + 1));
+        });
+        this.renderErrors(t, n); this.updateBatchToolbar();
+    },
+    renderErrors(e, t) {
+        const n = document.getElementById('errorContainer'); let r = '';
+        if (e.length > 0) { r += `<div class="error-box mt-2">${e.map(e => `<div class="error-item"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>${e.msg}</span></div>`).join('')}</div>`; }
+        if (t.length > 0) { r += `<div class="warning-box mt-2">${t.map(e => `<div class="warning-item" data-warning-idx="${e.idx}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="flex-shrink-0"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>${e.msg}</span><span class="close-warning-btn" onclick="app.closeWarning(${e.idx}, this)">×</span></div>`).join('')}</div>`; }
+        n.innerHTML = r;
+    },
+    closeWarning(idx, btn) { const item = btn.parentElement; if(item) item.remove(); const node = document.querySelector(`.node[data-idx="${idx}"]`); if(node) node.classList.remove('warning'); const box = document.querySelector('.warning-box'); if(box && box.querySelectorAll('.warning-item').length === 0) box.remove(); },
+    gap(e) { const t = document.createElement('div'); t.className = 'insert-gap hidden sm:block'; t.innerHTML = '<div class="insert-line"></div><div class="insert-plus">+</div>'; t.onclick = () => this.add(e); return t; },
+    col(e) {
+        if (!e) return '';
+        const t = {'0':'#000000','1':'#0000AA','2':'#00AA00','3':'#00AAAA','4':'#AA0000','5':'#AA00AA','6':'#FFAA00','7':'#AAAAAA','8':'#555555','9':'#5555FF','a':'#55FF55','b':'#55FFFF','c':'#FF5555','d':'#FF55FF','e':'#FFFF55','f':'#FFFFFF','g':'#DDD605','h':'#E3D4D1','i':'#CECACA','j':'#443A3B','m':'#971607','n':'#B4684D','p':'#DEB12D','q':'#47A036','s':'#2CBAA8','t':'#21497B','u':'#9A5CC6'};
+        e = e.replace(/\\n/g, '\n'); let n = '', r = '#FFFFFF', o = false, i = false, a = false, s = '';
+        const l = () => { if (0 !== s.length) { const e = [`color:${r}`]; if (o) e.push('font-weight:bold'); if (i) e.push('font-style:italic'); if (a) e.push('text-shadow:0 0 4px currentColor, 0 0 2px currentColor;opacity:0.9'); n += `<span style="${e.join(';')}">${this.esc(s)}</span>`; s = ''; } };
+        for (let c = 0; c < e.length; c++) {
+            const u = e[c];
+            if ('\n' === u) { l(); n += '<br>'; continue; }
+            if ('§' === u && c + 1 < e.length) {
+                const d = e[c + 1].toLowerCase();
+                if (t[d]) { l(); r = t[d]; c++; }
+                else if ('l' === d) { l(); o = true; c++; }
+                else if ('o' === d) { l(); i = true; c++; }
+                else if ('k' === d) { l(); a = true; c++; }
+                else if ('r' === d) { l(); r = '#FFFFFF'; o = false; i = false; a = false; c++; }
+                else s += u;
+            } else s += u;
+        }
+        l(); return n;
+    },
+    update() {
+        const e = { rawtext: this.data }, t = JSON.stringify(e, null, 2); document.getElementById('json').value = t;
+        const n = document.getElementById('cmdType').value, r = document.getElementById('targetInput').value, o = document.getElementById('titlePos').value;
+        const i = 'tellraw' === n ? `/tellraw ${r} ${JSON.stringify(e)}` : `/titleraw ${r} ${o} ${JSON.stringify(e)}`;
+        document.getElementById('cmd').value = i;
+        const cmdLength = i.length; document.getElementById('len').textContent = cmdLength + ' 字符';
+        document.getElementById('mode').textContent = 'titleraw' === n ? `titleraw ${o}` : 'tellraw';
+        let a = '';
+        this.data.forEach(e => { if (void 0 !== e.text) a += this.col(e.text); else if (void 0 !== e.selector) a += `<span style="color:#55FFFF">${e.selector}</span>`; else if (void 0 !== e.score) a += `<span style="color:#FFAA00">0</span>`; else if (void 0 !== e.translate) a += `<span style="color:#55FF55">{${e.translate}}</span>`; else a += `<span style="color:#FF5555">错误</span>`; });
+        document.getElementById('preview').innerHTML = a || '<span style="color:#AAAAAA">预览</span>';
+        const { errors: s, warnings: l } = this.validate(); this.renderErrors(s, l);
+    },
+    esc(e) { const t = document.createElement('div'); t.textContent = e; return t.innerHTML; },
+    format() { try { const e = JSON.parse(document.getElementById('json').value); document.getElementById('json').value = JSON.stringify(e, null, 2); } catch (e) { alert('格式错误'); } },
+    minify() { try { const e = JSON.parse(document.getElementById('json').value); document.getElementById('json').value = JSON.stringify(e); } catch (e) { alert('格式错误'); } },
+    copyCommand() { const e = document.getElementById('cmd'); e.select(); document.execCommand('copy'); this.showToast('命令已复制'); },
+    clearAll() { if (this.data.length) { this.showConfirm('清空元素', `确定要清空 ${this.data.length} 个元素吗？`, () => { this.data = []; this.clearSelection(); this.saveHistory(); this.render(); this.update(); }); } },
+    addCompressItem() { this.compressItems.push({ text: '' }); this.renderCompressList(); },
+    removeCompressItem(e) { this.compressItems.splice(e, 1); this.renderCompressList(); },
+    updateCompressItem(e, t) { this.compressItems[e].text = t; },
+    renderCompressList() {
+        const e = document.getElementById('compressList'), t = document.getElementById('compressBtn'), n = document.getElementById('compressResult');
+        if (0 === this.compressItems.length) { e.innerHTML = '<div class="empty-state py-6 text-center text-xs text-slate-400">点击"添加T显"输入多条指令进行合并</div>'; t.classList.add('hidden'); n.classList.add('hidden'); }
+        else { e.innerHTML = this.compressItems.map((e, t) => `<div class="flex gap-2 items-start fade-in"><span class="text-10px font-bold mt-2.5 text-slate-400 flex-shrink-0">${t + 1}</span><textarea rows="2" class="input-clean flex-1 text-xs min-h-[50px] sm:min-h-[60px]" placeholder="/tellraw @a {&quot;rawtext&quot;:[{&quot;text&quot;:&quot;§aT显1&quot;}]}" oninput="app.updateCompressItem(${t}, this.value)">${this.esc(e.text)}</textarea><button onclick="app.removeCompressItem(${t})" class="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded touch-action-manipulation mt-1 flex-shrink-0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>`).join(''); t.classList.remove('hidden'); }
+    },
+    compressCommands() {
+        if (this.compressItems.length < 2) { this.showToast('至少需要2条不同的指令才能压缩'); return; }
+        const e = document.getElementById('scoreboardName').value.trim() || 'null', t = [];
+        for (let o = 0; o < this.compressItems.length; o++) {
+            const i = this.compressItems[o].text.trim(); if (!i) continue;
+            try { let a = '', s = 'tellraw', l = 'actionbar', c = '@a'; const u = i.match(/\/?tellraw\s+(\S+)\s+(.+)/s), d = i.match(/\/?titleraw\s+(\S+)\s+(\S+)\s+(.+)/s); if (u) { c = u[1]; a = u[2]; s = 'tellraw'; } else if (d) { c = d[1]; l = d[2]; a = d[3]; s = 'titleraw'; } else { if (!i.startsWith('{')) throw Error('格式错误'); a = i; } const p = JSON.parse(a); if (!p.rawtext || !Array.isArray(p.rawtext)) throw Error('缺少 rawtext 数组'); const h = p.rawtext.map(e => 'string' == typeof e ? { text: e } : e); t.push({ rawtext: h, type: s, pos: l, target: c }); }
+            catch (e) { this.showToast(`第 ${o + 1} 条指令解析错误: ${e.message}`); return; }
+        }
+        if (t.length < 2) { this.showToast('至少需要2条有效的指令'); return; }
+        const o = []; for (let i = 0; i < t.length; i++) { o.push({ selector: `@s[scores={${e}=${i + 1}}]` }); let a = ''; for (const s of t[i].rawtext) { if (void 0 !== s.text) a += s.text; else if (void 0 !== s.selector) a += s.selector; else if (void 0 !== s.score) a += '0'; else if (void 0 !== s.translate) a += `{${s.translate}}`; } o.push({ text: a }); }
+        const i = [{ translate: '%%2', with: { rawtext: o } }], a = t.length, s = JSON.stringify({ rawtext: i }), l = 'tellraw' === t[0].type ? `/execute as @a[scores={${e}=1..${a}}] run tellraw @s ${s}` : `/execute as @a[scores={${e}=1..${a}}] run titleraw @s ${t[0].pos} ${s}`;
+        document.getElementById('compressOutput').value = l; document.getElementById('compressStatus').classList.remove('hidden'); document.getElementById('compressResult').classList.remove('hidden'); this.showToast(`技术受限仅简压缩，合并了 ${a} 条指令`);
+    },
+    copyCompressed() { const e = document.getElementById('compressOutput'); e.select(); document.execCommand('copy'); this.showToast('压缩指令已复制'); },
+    useCompressed() { const e = document.getElementById('compressOutput').value; if (!e) return; document.getElementById('importText').value = e; this.showImport(); setTimeout(() => this.parseImport(), 100); },
+    validate() {
+        const e = [], t = [];
+        this.data.forEach((n, r) => {
+            const o = r + 1; let typeName = '未知';
+            if (void 0 !== n.text) typeName = '文本';
+            else if (void 0 !== n.selector) typeName = '选择器';
+            else if (void 0 !== n.score) typeName = '记分板';
+            else if (void 0 !== n.translate) typeName = '翻译键';
+            if (void 0 !== n.text) {
+                if ('string' != typeof n.text) e.push({ idx: r, msg: `#${o} text 必须是字符串` });
+                else if ('' === n.text) e.push({ idx: r, msg: `#${o} text 为空` });
+                else { const codes = n.text.match(/§[0-9a-zA-Z]/g) || []; const hasFormat = codes.some(c => ['l', 'o', 'k'].includes(c.substring(1).toLowerCase())); if (hasFormat && !n.text.includes('§r')) { t.push({ idx: r, msg: `#${o} ${typeName} 中有格式化代码` }); } }
+            } else if (void 0 !== n.selector) {
+                if ('string' != typeof n.selector) e.push({ idx: r, msg: `#${o} selector 必须是字符串` });
+                else if (!n.selector.match(/^@[saerpi](\.[a-z_]+(=[a-z0-9_]+)?)*$/)) { e.push({ idx: r, msg: `#${o} selector 格式错误 (${n.selector})` }); }
+            } else if (void 0 !== n.score) {
+                if (!n.score || 'object' != typeof n.score) e.push({ idx: r, msg: `#${o} score 必须是对象` });
+                else { if (!n.score.name) e.push({ idx: r, msg: `#${o} score 缺少 name 字段` }); if (!n.score.objective) e.push({ idx: r, msg: `#${o} score 缺少 objective 字段` }); }
+            } else if (void 0 !== n.translate) {
+                if ('string' != typeof n.translate) e.push({ idx: r, msg: `#${o} translate 必须是字符串` });
+                else if ('' === n.translate) e.push({ idx: r, msg: `#${o} translate 为空` });
+                if (n.with && (!n.with.rawtext || !Array.isArray(n.with.rawtext))) { e.push({ idx: r, msg: `#${o} with.rawtext 必须是数组` }); }
+            } else { e.push({ idx: r, msg: `#${o} 未知的元素类型` }); }
+        });
+        return { errors: e, warnings: t };
+    },
+    initKeyboardShortcuts() {
+        document.addEventListener('keydown', (e) => {
+            const isInput = ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+            if (e.ctrlKey && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); this.undo(); return; }
+            if (e.ctrlKey && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); this.redo(); return; }
+            if (isInput) return;
+            if (e.key === 'Escape') {
+                if (!document.getElementById('editModal').classList.contains('hidden')) this.closeEdit();
+                else if (!document.getElementById('colorModal').classList.contains('hidden')) this.closeColorTable();
+                else if (!document.getElementById('importModal').classList.contains('hidden')) this.closeImport();
+                else if (!document.getElementById('templateModal').classList.contains('hidden')) this.closeTemplateModal();
+                else if (!document.getElementById('confirmModal').classList.contains('hidden')) this.closeConfirm();
+                return;
+            }
+            if (e.key === 'n' || e.key === 'N') { e.preventDefault(); this.add(); return; }
+            if (e.key === 'Delete' && this.selectedIndices.size > 0) { e.preventDefault(); this.batchDelete(); return; }
+            if (e.ctrlKey && (e.key === 'a' || e.key === 'A')) { e.preventDefault(); this.data.forEach((_, i) => this.selectedIndices.add(i)); this.render(); this.updateBatchToolbar(); return; }
+            if (e.ctrlKey && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); if (this.selectedIndices.size > 0) { const indices = Array.from(this.selectedIndices).sort((a, b) => b - a); indices.forEach(i => { const t = JSON.parse(JSON.stringify(this.data[i])); this.data.splice(i + 1, 0, t); }); this.clearSelection(); this.saveHistory(); this.render(); this.update(); this.showToast('已复制选中元素'); } return; }
+            if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) { if (this.selectedIndices.size > 0) { e.preventDefault(); this.batchMove(e.key === 'ArrowUp' ? 'up' : 'down'); return; } }
+        });
+    },
+    showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove('show'), 2000); }
+};
+app.init();
+</script>
+</body>
+</html>
