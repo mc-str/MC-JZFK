@@ -1,6 +1,6 @@
 buildscript {
     repositories {
-        maven { url 'file:///opt/local-maven-repo' }
+        mavenCentral()
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:8.1.0'
