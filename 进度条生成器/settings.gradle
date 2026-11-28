@@ -1,0 +1,14 @@
+pluginManagement {
+    repositories {
+        maven { url 'file:///opt/local-maven-repo' }
+    }
+}
+
+dependencyResolutionManagement {
+    repositories {
+        maven { url 'file:///opt/local-maven-repo' }
+    }
+}
+
+rootProject.name = "MCProgressBar"
+include ':app'
