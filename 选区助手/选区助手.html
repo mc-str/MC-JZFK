@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>选区助手</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: #f5f5f7;
+  color: #1d1d1f;
+  line-height: 1.5;
+  padding: 20px 16px;
+  max-width: 540px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+header { margin-bottom: 24px; }
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+.subtitle {
+  color: #86868b;
+  font-size: 15px;
+}
+
+.section {
+  background: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+}
+
+.section-title {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #86868b;
+  font-weight: 600;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 坐标输入 */
+.coords-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.coord-group label {
+  display: block;
+  font-size: 12px;
+  color: #86868b;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+.coord-group input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: 400;
+  text-align: center;
+  background: #fbfbfd;
+  transition: all 0.2s;
+}
+.coord-group input:focus {
+  outline: none;
+  border-color: #0071e3;
+  background: #fff;
+}
+.coord-group input.filled {
+  background: #fff;
+  border-color: #34c759;
+  color: #1d1d1f;
+}
+
+/* 目标选择器 */
+.target-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.target-select {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  font-size: 16px;
+  background: #fbfbfd;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2386868b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+}
+.target-custom {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  font-size: 16px;
+  background: #fbfbfd;
+  animation: slideDown 0.2s ease;
+}
+.target-custom:focus {
+  outline: none;
+  border-color: #0071e3;
+  background: #fff;
+}
+.target-custom::placeholder {
+  color: #86868b;
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 文档链接 */
+.doc-link {
+  font-size: 12px;
+  color: #0071e3;
+  text-decoration: none;
+  font-weight: 500;
+}
+.doc-link:hover {
+  text-decoration: underline;
+}
+
+.filter-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  position: relative;
+}
+.filter-disabled::after {
+  content: '自定义目标不支持筛选条件';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(0,0,0,0.8);
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+/* 折叠项 */
+.collapse-item {
+  border-bottom: 1px solid #f0f0f0;
+}
+.collapse-item:last-child { border-bottom: none; }
+.collapse-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  cursor: pointer;
+  user-select: none;
+}
+.collapse-title {
+  font-size: 16px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.collapse-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  background: #34c759;
+  color: #fff;
+  border-radius: 10px;
+  font-weight: 600;
+  opacity: 0;
+  transform: scale(0.8);
+  transition: all 0.2s;
+}
+.collapse-badge.show {
+  opacity: 1;
+  transform: scale(1);
+}
+.collapse-badge.error {
+  background: #ff3b30;
+}
+.collapse-arrow {
+  width: 20px;
+  height: 20px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #86868b;
+}
+.collapse-item.open .collapse-arrow {
+  transform: rotate(180deg);
+}
+.collapse-body {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.collapse-item.open .collapse-body {
+  max-height: 600px;
+}
+.collapse-content {
+  padding-bottom: 20px;
+}
+
+/* 表单元素 */
+.form-group {
+  margin-bottom: 16px;
+}
+.form-group:last-child { margin-bottom: 0; }
+.form-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: #424245;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.form-hint {
+  font-size: 11px;
+  color: #86868b;
+  font-weight: normal;
+}
+.form-input, .form-select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #d2d2d7;
+  border-radius: 10px;
+  font-size: 16px;
+  background: #fbfbfd;
+  transition: all 0.2s;
+}
+.form-input:focus, .form-select:focus {
+  outline: none;
+  border-color: #0071e3;
+  background: #fff;
+}
+.form-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2386868b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+}
+
+/* 双列 */
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* 复选框样式 */
+.checkbox-modern {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  cursor: pointer;
+  font-size: 15px;
+  color: #424245;
+  padding: 8px;
+  border-radius: 8px;
+  transition: background 0.15s;
+}
+.checkbox-modern:hover {
+  background: #f5f5f7;
+}
+.checkbox-modern input {
+  width: 22px;
+  height: 22px;
+  accent-color: #0071e3;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* hasitem 复选框控制 */
+.hasitem-control-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hasitem-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 15px;
+  color: #424245;
+}
+.hasitem-control input {
+  width: 22px;
+  height: 22px;
+  accent-color: #0071e3;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* hasitem 列表面板 */
+.hasitem-panel {
+  margin-top: 16px;
+  max-height: 400px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.hasitem-hint {
+  font-size: 13px;
+  color: #666;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #f5f5f7;
+  border-radius: 8px;
+  line-height: 1.4;
+}
+.item-box {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  animation: slideIn 0.3s ease;
+}
+.item-box:last-child {
+  margin-bottom: 4px;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.item-num {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0071e3;
+}
+.btn-icon {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: #ff3b30;
+  color: #fff;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 2px;
+  transition: transform 0.1s;
+}
+.btn-icon:hover:not(:disabled) {
+  background: #e0352b;
+  transform: scale(1.05);
+}
+.btn-icon:active:not(:disabled) {
+  transform: scale(0.95);
+}
+.btn-icon:disabled {
+  background: #c7c7cc;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.btn-add {
+  width: 100%;
+  padding: 14px;
+  border: 2px dashed #c7c7cc;
+  background: transparent;
+  border-radius: 12px;
+  color: #0071e3;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+.btn-add:hover {
+  border-color: #0071e3;
+  background: rgba(0,113,227,0.04);
+}
+.btn-add:active {
+  transform: scale(0.98);
+}
+
+/* 按钮 */
+.btn-primary {
+  width: 100%;
+  padding: 16px;
+  background: #0071e3;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: all 0.2s;
+}
+.btn-primary:hover {
+  background: #0077ed;
+}
+.btn-primary:active {
+  transform: scale(0.98);
+}
+.btn-primary:disabled {
+  background: #c7c7cc;
+  cursor: not-allowed;
+}
+.btn-secondary {
+  width: 100%;
+  padding: 16px;
+  background: #34c759;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 12px;
+  transition: all 0.2s;
+}
+.btn-secondary:hover {
+  background: #30b350;
+}
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+.btn-tertiary {
+  width: 100%;
+  padding: 16px;
+  background: transparent;
+  color: #0071e3;
+  border: 1px solid #d2d2d7;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-tertiary:hover {
+  background: #f5f5f7;
+}
+.btn-tertiary:active {
+  transform: scale(0.98);
+}
+
+/* 输出 */
+.output {
+  background: #1c1c1e;
+  color: #fff;
+  border-radius: 16px;
+  padding: 20px;
+  margin-top: 20px;
+  font-family: "SF Mono", Monaco, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+  position: relative;
+}
+.output-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #8e8e93;
+  margin-bottom: 8px;
+}
+.error { color: #ff453a; }
+.success { color: #30d158; }
+
+/* 复制提示 */
+.copy-toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.9);
+  background: rgba(52, 199, 89, 0.9);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0;
+  transition: all 0.3s;
+  pointer-events: none;
+}
+.copy-toast.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* 冲突警告 */
+.conflict-warning {
+  background: #fff3cd;
+  border: 1px solid #ffeaa7;
+  color: #856404;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 16px;
+  display: none;
+}
+.conflict-warning.show {
+  display: block;
+  animation: shake 0.5s;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* 隐藏 */
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>选区助手</h1>
+  <div class="subtitle">矩阵方块 ■ MCCBCOMM73</div>
+</header>
+
+<div class="section">
+  <div class="section-title">坐标范围</div>
+  <div class="coords-grid">
+    <div class="coord-group">
+      <label>X₁</label>
+      <input type="number" id="x1" placeholder="0" oninput="checkFilled(this)">
+    </div>
+    <div class="coord-group">
+      <label>Y₁</label>
+      <input type="number" id="y1" placeholder="0" oninput="checkFilled(this)">
+    </div>
+    <div class="coord-group">
+      <label>Z₁</label>
+      <input type="number" id="z1" placeholder="0" oninput="checkFilled(this)">
+    </div>
+    <div class="coord-group">
+      <label>X₂</label>
+      <input type="number" id="x2" placeholder="0" oninput="checkFilled(this)">
+    </div>
+    <div class="coord-group">
+      <label>Y₂</label>
+      <input type="number" id="y2" placeholder="0" oninput="checkFilled(this)">
+    </div>
+    <div class="coord-group">
+      <label>Z₂</label>
+      <input type="number" id="z2" placeholder="0" oninput="checkFilled(this)">
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">目标</div>
+  <div class="target-wrap">
+    <select class="target-select" id="target" onchange="onTargetChange()">
+      <option value="@e">@e - 所有实体</option>
+      <option value="@a">@a - 所有玩家</option>
+      <option value="@p">@p - 最近玩家</option>
+      <option value="@r">@r - 随机玩家</option>
+      <option value="@s">@s - 命令执行者</option>
+      <option value="custom">自定义</option>
+    </select>
+    <input type="text" class="target-custom hidden" id="targetCustom" placeholder="输入自定义选择器，如 Steve" onblur="validateCustomTarget()">
+  </div>
+</div>
+
+<div class="section" id="filterSection">
+  <div class="section-title">
+    <span>目标选择器</span>
+    <a href="https://minecraft.fandom.com/zh/wiki/%E7%9B%AE%E6%A0%87%E9%80%89%E6%8B%A9%E5%99%A8" target="_blank" class="doc-link">关于目标选择器 ↗</a>
+  </div>
+  
+  <div class="conflict-warning" id="conflictWarning">
+    检测到参数冲突，请检查设置
+  </div>
+
+  <div class="collapse-item" id="collapse-distance">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        距离范围
+        <span class="collapse-badge" id="badge-distance">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">
+              最小距离 rm
+              <span class="form-hint">≥</span>
+            </label>
+            <input type="number" class="form-input" id="rm" placeholder="0" oninput="checkConflict(); updateBadge('distance', ['rm','r'])">
+          </div>
+          <div class="form-group">
+            <label class="form-label">
+              最大距离 r
+              <span class="form-hint">≤</span>
+            </label>
+            <input type="number" class="form-input" id="r" placeholder="不限" oninput="checkConflict(); updateBadge('distance', ['rm','r'])">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-rotation">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        旋转角度
+        <span class="collapse-badge" id="badge-rotation">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">水平最小 rym</label>
+            <input type="number" class="form-input" id="rym" placeholder="-180" oninput="checkConflict(); updateBadge('rotation', ['rym','ry','rxm','rx'])">
+          </div>
+          <div class="form-group">
+            <label class="form-label">水平最大 ry</label>
+            <input type="number" class="form-input" id="ry" placeholder="180" oninput="checkConflict(); updateBadge('rotation', ['rym','ry','rxm','rx'])">
+          </div>
+        </div>
+        <div class="form-row" style="margin-top: 12px;">
+          <div class="form-group">
+            <label class="form-label">垂直最小 rxm</label>
+            <input type="number" class="form-input" id="rxm" placeholder="-90" oninput="checkConflict(); updateBadge('rotation', ['rym','ry','rxm','rx'])">
+          </div>
+          <div class="form-group">
+            <label class="form-label">垂直最大 rx</label>
+            <input type="number" class="form-input" id="rx" placeholder="90" oninput="checkConflict(); updateBadge('rotation', ['rym','ry','rxm','rx'])">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-type">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        实体类型
+        <span class="collapse-badge" id="badge-type">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-group">
+          <label class="form-label">类型ID</label>
+          <input type="text" class="form-input" id="type" placeholder="player, zombie, creeper..." oninput="checkConflict(); updateBadge('type', ['type'])">
+          <label class="checkbox-modern">
+            <input type="checkbox" id="typeNot" onchange="checkConflict(); updateBadge('type', ['type'])">
+            <span>反选此类型</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-name">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        实体名称
+        <span class="collapse-badge" id="badge-name">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-group">
+          <label class="form-label">名称</label>
+          <input type="text" class="form-input" id="name" placeholder="Steve, 实体显示名..." oninput="checkConflict(); updateBadge('name', ['name'])">
+          <label class="checkbox-modern">
+            <input type="checkbox" id="nameNot" onchange="checkConflict(); updateBadge('name', ['name'])">
+            <span>反选此名称</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-family">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        实体族
+        <span class="collapse-badge" id="badge-family">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-group">
+          <label class="form-label">族名称</label>
+          <input type="text" class="form-input" id="family" placeholder="mob, monster, undead..." oninput="checkConflict(); updateBadge('family', ['family'])">
+          <label class="checkbox-modern">
+            <input type="checkbox" id="familyNot" onchange="checkConflict(); updateBadge('family', ['family'])">
+            <span>反选此族</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-mode">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        游戏模式
+        <span class="collapse-badge" id="badge-mode">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-group">
+          <label class="form-label">模式</label>
+          <select class="form-select" id="m" onchange="checkConflict(); updateBadge('mode', ['m'])">
+            <option value="">不限</option>
+            <option value="s">生存 Survival</option>
+            <option value="c">创造 Creative</option>
+            <option value="a">冒险 Adventure</option>
+            <option value="d">默认 Default</option>
+            <option value="spectator">旁观 spectator</option>
+          </select>
+          <label class="checkbox-modern">
+            <input type="checkbox" id="mNot" onchange="checkConflict(); updateBadge('mode', ['m'])">
+            <span>反选此模式</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-level">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        经验等级
+        <span class="collapse-badge" id="badge-level">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">最小等级 lm</label>
+            <input type="number" class="form-input" id="lm" min="0" placeholder="0" oninput="checkConflict(); updateBadge('level', ['lm','l'])">
+          </div>
+          <div class="form-group">
+            <label class="form-label">最大等级 l</label>
+            <input type="number" class="form-input" id="l" min="0" placeholder="不限" oninput="checkConflict(); updateBadge('level', ['lm','l'])">
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-count">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        数量限制
+        <span class="collapse-badge" id="badge-count">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-group">
+          <label class="form-label">
+            数量 c
+            <span class="form-hint">正数=最近，负数=最远</span>
+          </label>
+          <input type="number" class="form-input" id="c" step="1" placeholder="不限" oninput="checkConflict(); updateBadge('count', ['c'])">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-tag">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        标签
+        <span class="collapse-badge" id="badge-tag">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-group">
+          <label class="form-label">标签</label>
+          <input type="text" class="form-input" id="tag" placeholder="admin, vip, 用逗号分隔多个..." oninput="checkConflict(); updateBadge('tag', ['tag'])">
+          <label class="checkbox-modern">
+            <input type="checkbox" id="tagNot" onchange="checkConflict(); updateBadge('tag', ['tag'])">
+            <span>反选此标签</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-scores">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        记分板分数
+        <span class="collapse-badge" id="badge-scores">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-group">
+          <label class="form-label">
+            分数条件
+            <span class="form-hint">格式: 记分项=值</span>
+          </label>
+          <input type="text" class="form-input" id="scores" placeholder="kill=10, money=100..500, deaths=!0" oninput="checkConflict(); updateBadge('scores', ['scores'])">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-hasitem">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        物品检测 hasitem
+        <span class="collapse-badge" id="badge-hasitem">已启用</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="hasitem-control-wrap">
+          <label class="hasitem-control">
+            <input type="checkbox" id="enableHasitem" onchange="toggleHasitem()">
+            <span>启用物品栏检测</span>
+          </label>
+          <a href="https://minecraft.fandom.com/zh/wiki/%E5%9F%BA%E5%B2%A9%E7%89%88%E6%95%B0%E6%8D%AE%E5%80%BC/%E7%89%A9%E5%93%81ID" target="_blank" class="doc-link">查询物品ID ↗</a>
+        </div>
+        <div id="hasitemPanel" class="hidden">
+          <div class="hasitem-hint">物品ID 为必填项，其他参数选填</div>
+          <div class="hasitem-panel" id="hasitemList"></div>
+          <button class="btn-add" onclick="addHasitem()">+ 添加物品条件</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="collapse-item" id="collapse-perm">
+    <div class="collapse-header" onclick="toggle(this)">
+      <span class="collapse-title">
+        权限检测
+        <span class="collapse-badge" id="badge-perm">已填</span>
+      </span>
+      <svg class="collapse-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-content">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">相机权限</label>
+            <select class="form-select" id="permCamera" onchange="checkConflict(); updateBadge('perm', ['permCamera','permMovement'])">
+              <option value="">不检测</option>
+              <option value="enabled">启用 enabled</option>
+              <option value="disabled">禁用 disabled</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">移动权限</label>
+            <select class="form-select" id="permMovement" onchange="checkConflict(); updateBadge('perm', ['permCamera','permMovement'])">
+              <option value="">不检测</option>
+              <option value="enabled">启用 enabled</option>
+              <option value="disabled">禁用 disabled</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="section">
+  <div class="section-title">指令前缀</div>
+  <input type="text" class="form-input" id="prefix" placeholder="/kill, /tp, /effect, /give...">
+</div>
+
+<button class="btn-primary" id="generateBtn" onclick="generate()">生成指令</button>
+<button class="btn-secondary" onclick="copyResult()">复制结果</button>
+<button class="btn-tertiary" onclick="resetAll()">重置所有</button>
+
+<div class="output" id="out">
+  <div class="copy-toast" id="copyToast">已复制到剪贴板</div>
+</div>
+
+<script>
+let hasitemCount = 0;
+let hasitemIds = [];
+
+// 检查输入是否填充
+function checkFilled(input) {
+  if (input.value.trim()) {
+    input.classList.add('filled');
+  } else {
+    input.classList.remove('filled');
+  }
+}
+
+// 目标切换
+function onTargetChange() {
+  const select = document.getElementById('target');
+  const custom = document.getElementById('targetCustom');
+  const filterSection = document.getElementById('filterSection');
+  
+  if (select.value === 'custom') {
+    custom.classList.remove('hidden');
+    setTimeout(() => custom.focus(), 100);
+    // 禁用筛选条件
+    filterSection.classList.add('filter-disabled');
+  } else {
+    custom.classList.add('hidden');
+    filterSection.classList.remove('filter-disabled');
+  }
+  
+  checkConflict();
+}
+
+function validateCustomTarget() {
+  const input = document.getElementById('targetCustom');
+  const val = input.value.trim();
+  if (val && !val.startsWith('@')) {
+    input.style.borderColor = '#ff3b30';
+    setTimeout(() => input.style.borderColor = '#d2d2d7', 1500);
+  }
+}
+
+// 折叠面板
+function toggle(el) {
+  const item = el.parentElement;
+  item.classList.toggle('open');
+}
+
+// 更新徽章状态
+function updateBadge(badgeId, inputIds) {
+  const badge = document.getElementById('badge-' + badgeId);
+  let hasValue = false;
+  
+  for (let id of inputIds) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (el.type === 'checkbox') {
+      if (el.checked) hasValue = true;
+    } else {
+      if (el.value.trim() !== '') hasValue = true;
+    }
+  }
+  
+  if (hasValue) {
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+}
+
+// 冲突检测
+function checkConflict() {
+  const warning = document.getElementById('conflictWarning');
+  const generateBtn = document.getElementById('generateBtn');
+  let conflicts = [];
+  
+  // 检查距离范围逻辑
+  const rm = parseFloat(document.getElementById('rm').value);
+  const r = parseFloat(document.getElementById('r').value);
+  if (!isNaN(rm) && !isNaN(r) && rm > r) {
+    conflicts.push('最小距离不能大于最大距离');
+    document.getElementById('badge-distance').classList.add('error');
+  } else {
+    document.getElementById('badge-distance').classList.remove('error');
+  }
+  
+  // 检查旋转角度逻辑
+  const rym = parseFloat(document.getElementById('rym').value);
+  const ry = parseFloat(document.getElementById('ry').value);
+  const rxm = parseFloat(document.getElementById('rxm').value);
+  const rx = parseFloat(document.getElementById('rx').value);
+  
+  if (!isNaN(rym) && !isNaN(ry) && rym > ry) {
+    conflicts.push('水平最小角度不能大于最大角度');
+    document.getElementById('badge-rotation').classList.add('error');
+  } else if (!isNaN(rxm) && !isNaN(rx) && rxm > rx) {
+    conflicts.push('垂直最小角度不能大于最大角度');
+    document.getElementById('badge-rotation').classList.add('error');
+  } else {
+    document.getElementById('badge-rotation').classList.remove('error');
+  }
+  
+  // 检查等级范围逻辑
+  const lm = parseFloat(document.getElementById('lm').value);
+  const l = parseFloat(document.getElementById('l').value);
+  if (!isNaN(lm) && !isNaN(l) && lm > l) {
+    conflicts.push('最小等级不能大于最大等级');
+    document.getElementById('badge-level').classList.add('error');
+  } else {
+    document.getElementById('badge-level').classList.remove('error');
+  }
+  
+  // 检查 @p/@r 与 c 参数的冲突
+  const target = document.getElementById('target').value;
+  const c = document.getElementById('c').value;
+  if ((target === '@p' || target === '@r') && c && parseInt(c) !== 1 && parseInt(c) !== -1) {
+    conflicts.push('@p/@r 默认只选1个，设置c参数可能无效');
+  }
+  
+  // 检查 type 与 family 的潜在冲突
+  const type = document.getElementById('type').value;
+  const family = document.getElementById('family').value;
+  if (type && family) {
+    conflicts.push('同时设置 type 和 family 可能导致选择范围过窄');
+  }
+  
+  // 显示或隐藏警告
+  if (conflicts.length > 0) {
+    warning.innerHTML = '⚠️ ' + conflicts.join('<br>⚠️ ');
+    warning.classList.add('show');
+    generateBtn.disabled = true;
+  } else {
+    warning.classList.remove('show');
+    generateBtn.disabled = false;
+  }
+}
+
+// hasitem 切换
+function toggleHasitem() {
+  const on = document.getElementById('enableHasitem').checked;
+  const panel = document.getElementById('hasitemPanel');
+  const badge = document.getElementById('badge-hasitem');
+  
+  if (on) {
+    panel.classList.remove('hidden');
+    badge.classList.add('show');
+    if (hasitemIds.length === 0) addHasitem();
+  } else {
+    panel.classList.add('hidden');
+    badge.classList.remove('show');
+  }
+}
+
+// 添加 hasitem 条件
+function addHasitem() {
+  hasitemCount++;
+  const id = hasitemCount;
+  hasitemIds.push(id);
+  
+  const div = document.createElement('div');
+  div.className = 'item-box';
+  div.id = 'hasitem-' + id;
+  div.innerHTML = 
+    '<div class="item-header">' +
+      '<span class="item-num">条件 ' + hasitemIds.length + '</span>' +
+      '<button class="btn-icon" id="del-' + id + '" onclick="delHasitem(' + id + ')">−</button>' +
+    '</div>' +
+    '<div class="form-row">' +
+      '<div class="form-group">' +
+        '<label class="form-label">物品ID <span style="color:#ff3b30">*</span></label>' +
+        '<input type="text" class="form-input" id="hi-item-' + id + '" placeholder="diamond" oninput="validateItem(' + id + ')">' +
+      '</div>' +
+      '<div class="form-group">' +
+        '<label class="form-label">数据值</label>' +
+        '<input type="number" class="form-input" id="hi-data-' + id + '" placeholder="0" min="0">' +
+      '</div>' +
+    '</div>' +
+    '<div class="form-row">' +
+      '<div class="form-group">' +
+        '<label class="form-label">数量</label>' +
+        '<input type="text" class="form-input" id="hi-quantity-' + id + '" placeholder="1 或 5..10">' +
+      '</div>' +
+      '<div class="form-group">' +
+        '<label class="form-label">位置</label>' +
+        '<select class="form-select" id="hi-loc-' + id + '" onchange="updateSlot(' + id + ')">' +
+          '<option value="">全部</option>' +
+          '<option value="slot.weapon.mainhand">主手</option>' +
+          '<option value="slot.weapon.offhand">副手</option>' +
+          '<option value="slot.armor.head">头盔</option>' +
+          '<option value="slot.armor.chest">胸甲</option>' +
+          '<option value="slot.armor.legs">护腿</option>' +
+          '<option value="slot.armor.feet">靴子</option>' +
+          '<option value="slot.hotbar">快捷栏</option>' +
+          '<option value="slot.inventory">背包</option>' +
+        '</select>' +
+      '</div>' +
+    '</div>' +
+    '<div class="form-group">' +
+      '<label class="form-label">槽位</label>' +
+      '<input type="text" class="form-input" id="hi-slot-' + id + '" placeholder="配合位置使用">' +
+    '</div>';
+  
+  document.getElementById('hasitemList').appendChild(div);
+  
+  setTimeout(() => {
+    document.getElementById('hi-item-' + id).focus();
+  }, 50);
+  
+  updateDelBtns();
+}
+
+function validateItem(id) {
+  const input = document.getElementById('hi-item-' + id);
+  if (input.value.trim()) {
+    input.style.borderColor = '#d2d2d7';
+  }
+}
+
+function updateSlot(id) {
+  const loc = document.getElementById('hi-loc-' + id).value;
+  const slot = document.getElementById('hi-slot-' + id);
+  const hints = {
+    'slot.hotbar': '0-8',
+    'slot.inventory': '0-26',
+    'slot.armor.head': '0',
+    'slot.armor.chest': '0',
+    'slot.armor.legs': '0',
+    'slot.armor.feet': '0',
+    'slot.weapon.mainhand': '0',
+    'slot.weapon.offhand': '0'
+  };
+  slot.placeholder = hints[loc] || '配合位置使用，如 0..4';
+}
+
+function delHasitem(id) {
+  if (hasitemIds.length <= 1) {
+    const inp = document.getElementById('hi-item-' + id);
+    inp.focus();
+    inp.select();
+    inp.style.borderColor = '#ff3b30';
+    setTimeout(() => inp.style.borderColor = '#d2d2d7', 800);
+    return;
+  }
+  
+  const el = document.getElementById('hasitem-' + id);
+  el.style.transform = 'translateX(-100%)';
+  el.style.opacity = '0';
+  setTimeout(() => {
+    el.remove();
+    hasitemIds = hasitemIds.filter(i => i !== id);
+    
+    document.querySelectorAll('.item-box').forEach((box, idx) => {
+      box.querySelector('.item-num').textContent = '条件 ' + (idx + 1);
+    });
+    updateDelBtns();
+  }, 200);
+}
+
+function updateDelBtns() {
+  const canDel = hasitemIds.length > 1;
+  hasitemIds.forEach(id => {
+    const btn = document.getElementById('del-' + id);
+    if (btn) {
+      btn.disabled = !canDel;
+      btn.style.opacity = canDel ? '1' : '0.5';
+    }
+  });
+}
+
+function val(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+
+function getTarget() {
+  const select = document.getElementById('target');
+  if (select.value === 'custom') {
+    return val('targetCustom') || '@s';
+  }
+  return select.value;
+}
+
+function generate() {
+  const out = document.getElementById('out');
+  
+  // 检查冲突
+  checkConflict();
+  const warning = document.getElementById('conflictWarning');
+  if (warning.classList.contains('show')) {
+    out.innerHTML = '<div class="output-label">错误</div><span class="error">请解决参数冲突后再生成</span>';
+    warning.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  
+  // 检查自定义目标
+  const targetSelect = document.getElementById('target').value;
+  if (targetSelect === 'custom' && !val('targetCustom')) {
+    out.innerHTML = '<div class="output-label">错误</div><span class="error">请输入自定义选择器</span>';
+    document.getElementById('targetCustom').focus();
+    return;
+  }
+  
+  const x1 = parseFloat(val('x1'));
+  const y1 = parseFloat(val('y1'));
+  const z1 = parseFloat(val('z1'));
+  const x2 = parseFloat(val('x2'));
+  const y2 = parseFloat(val('y2'));
+  const z2 = parseFloat(val('z2'));
+  
+  if ([x1,y1,z1,x2,y2,z2].some(isNaN)) {
+    out.innerHTML = '<div class="output-label">错误</div><span class="error">请填写完整坐标</span>';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  
+  const sx = Math.min(x1, x2);
+  const sy = Math.min(y1, y2);
+  const sz = Math.min(z1, z2);
+  const dx = Math.abs(x2 - x1);
+  const dy = Math.abs(y2 - y1);
+  const dz = Math.abs(z2 - z1);
+  
+  const cond = [];
+  cond.push('x=' + sx, 'y=' + sy, 'z=' + sz);
+  if (dx) cond.push('dx=' + dx);
+  if (dy) cond.push('dy=' + dy);
+  if (dz) cond.push('dz=' + dz);
+  
+  // 自定义目标不使用筛选条件
+  if (targetSelect !== 'custom') {
+    if (val('rm')) cond.push('rm=' + val('rm'));
+    if (val('r')) cond.push('r=' + val('r'));
+    if (val('rxm')) cond.push('rxm=' + val('rxm'));
+    if (val('rx')) cond.push('rx=' + val('rx'));
+    if (val('rym')) cond.push('rym=' + val('rym'));
+    if (val('ry')) cond.push('ry=' + val('ry'));
+    if (val('type')) cond.push(document.getElementById('typeNot').checked ? 'type=!' + val('type') : 'type=' + val('type'));
+    if (val('name')) cond.push(document.getElementById('nameNot').checked ? 'name=!' + val('name') : 'name=' + val('name'));
+    if (val('family')) cond.push(document.getElementById('familyNot').checked ? 'family=!' + val('family') : 'family=' + val('family'));
+    if (val('m')) cond.push(document.getElementById('mNot').checked ? 'm=!' + val('m') : 'm=' + val('m'));
+    if (val('lm')) cond.push('lm=' + val('lm'));
+    if (val('l')) cond.push('l=' + val('l'));
+    if (val('c')) cond.push('c=' + val('c'));
+    if (val('tag')) {
+      const tags = val('tag').split(',').map(t => t.trim()).filter(t => t);
+      const not = document.getElementById('tagNot').checked;
+      tags.forEach(t => cond.push(not ? 'tag=!' + t : 'tag=' + t));
+    }
+    if (val('scores')) cond.push('scores={' + val('scores') + '}');
+    
+    if (document.getElementById('enableHasitem').checked) {
+      const items = [];
+      const empty = [];
+      
+      hasitemIds.forEach((id, idx) => {
+        const item = val('hi-item-' + id);
+        if (!item) { empty.push(idx + 1); return; }
+        const parts = ['item=' + item];
+        if (val('hi-data-' + id)) parts.push('data=' + val('hi-data-' + id));
+        if (val('hi-quantity-' + id)) parts.push('quantity=' + val('hi-quantity-' + id));
+        if (val('hi-loc-' + id)) {
+          parts.push('location=' + val('hi-loc-' + id));
+          if (val('hi-slot-' + id)) parts.push('slot=' + val('hi-slot-' + id));
+        }
+        items.push('{' + parts.join(',') + '}');
+      });
+      
+      if (empty.length) {
+        out.innerHTML = '<div class="output-label">错误</div><span class="error">hasitem 条件 ' + empty.join(', ') + ' 缺少物品ID</span>';
+        const hasitemCollapse = document.getElementById('collapse-hasitem');
+        if (!hasitemCollapse.classList.contains('open')) {
+          hasitemCollapse.querySelector('.collapse-header').click();
+        }
+        document.getElementById('hi-item-' + hasitemIds[empty[0]-1]).focus();
+        return;
+      }
+      
+      if (items.length === 1) cond.push('hasitem=' + items[0]);
+      else if (items.length > 1) cond.push('hasitem=[' + items.join(',') + ']');
+    }
+    
+    const perms = [];
+    if (val('permCamera')) perms.push('camera=' + val('permCamera'));
+    if (val('permMovement')) perms.push('movement=' + val('permMovement'));
+    if (perms.length) cond.push('haspermission={' + perms.join(',') + '}');
+  }
+  
+  const target = getTarget();
+  const selector = target + (cond.length > 0 ? '[' + cond.join(',') + ']' : '');
+  const prefix = val('prefix');
+  const result = prefix ? prefix.replace(/\/$/, '') + ' ' + selector : selector;
+  
+  out.innerHTML = '<div class="copy-toast" id="copyToast">已复制到剪贴板</div>' +
+                  '<div class="output-label">选择器</div>' + selector + 
+                  '<div class="output-label" style="margin-top: 16px;">完整指令</div>' + result;
+  
+  setTimeout(() => {
+    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 100);
+}
+
+function copyResult() {
+  const t = document.getElementById('out').textContent;
+  if (!t || t.includes('错误')) return;
+  const m = t.match(/完整指令\s*([\s\S]+)/);
+  const cmd = m ? m[1].trim() : t;
+  
+  navigator.clipboard.writeText(cmd).then(() => {
+    const toast = document.getElementById('copyToast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = cmd;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    
+    const toast = document.getElementById('copyToast');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2000);
+  });
+}
+
+function resetAll() {
+  if (!confirm('确定要重置所有内容吗？')) return;
+  
+  document.querySelectorAll('input, select').forEach(el => {
+    if (el.type === 'checkbox') el.checked = false;
+    else el.value = '';
+    el.classList.remove('filled');
+  });
+  
+  document.getElementById('targetCustom').classList.add('hidden');
+  document.getElementById('target').value = '@e';
+  document.getElementById('filterSection').classList.remove('filter-disabled');
+  
+  document.getElementById('hasitemList').innerHTML = '';
+  hasitemCount = 0;
+  hasitemIds = [];
+  document.getElementById('hasitemPanel').classList.add('hidden');
+  
+  document.querySelectorAll('.collapse-badge').forEach(b => {
+    b.classList.remove('show', 'error');
+  });
+  
+  document.getElementById('conflictWarning').classList.remove('show');
+  document.getElementById('generateBtn').disabled = false;
+  
+  document.querySelectorAll('.collapse-item.open').forEach(el => el.classList.remove('open'));
+  
+  document.getElementById('out').innerHTML = '<div class="copy-toast" id="copyToast">已复制到剪贴板</div>';
+  
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// 初始化
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('input[type="number"]').forEach(input => {
+    input.addEventListener('input', () => checkFilled(input));
+  });
+});
+</script>
+
+</body>
+</html>
